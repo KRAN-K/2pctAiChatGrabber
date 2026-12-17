@@ -44,10 +44,44 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10000)
   }
 
+  async function runChatgpt() {
+    say('Signing in to ChatGPT…')
+    const session = await getJson('/api/auth/session')
+    if (!session || !session.accessToken) throw new Error('Not signed in. Sign in to ChatGPT in this tab first.')
+    const auth = { Authorization: `Bearer ${session.accessToken}` }
+    const get = async (url) => {
+      for (let i = 0; i < 4; i++) {
+        const res = await fetch(url, { credentials: 'include', headers: auth })
+        if (res.status === 429 || res.status >= 500) { await sleep(1500 * (i + 1)); continue }
+        if (!res.ok) throw new Error(`${res.status} for ${url.replace(/[0-9a-f-]{36}/g, '…')}`)
+        return res.json()
+      }
+      throw new Error('Too many tries. Wait a minute and run it again.')
+    }
+    say('Listing your chats…')
+    const page = async (offset, limit, extra) => ((await get(`/backend-api/conversations?offset=${offset}&limit=${limit}&order=updated${extra}`)).items || [])
+    const list = await L.listAll((o, l) => page(o, l, ''), 100, 'id')
+    try {
+      const archived = await L.listAll((o, l) => page(o, l, '&is_archived=true'), 100, 'id')
+      const have = new Set(list.map((x) => x.id))
+      for (const a of archived) if (!have.has(a.id)) list.push(a)
+    } catch (e) { /* archived chats are a bonus */ }
+    const out = []
+    let failed = 0
+    for (let i = 0; i < list.length; i++) {
+      say(`Chat ${i + 1} of ${list.length}`)
+      try { out.push(L.toChatgptExport(await get(`/backend-api/conversation/${list[i].id}`))) } catch (e) { failed += 1 }
+      await sleep(400)
+    }
+    save(`chatgpt-conversations-${new Date().toISOString().slice(0, 10)}.json`, out)
+    say(`Saved ${out.length} chats${failed ? `, ${failed} could not be read` : ''}. Check your Downloads folder.`)
+  }
+
   async function run(opts) {
     if (running) return
     running = true
     try {
+      if (/chatgpt\.com|openai\.com/.test(location.hostname)) { await runChatgpt(); return }
       say('Finding your account…')
       const org = L.pickOrg(await getJson('/api/organizations'))
       if (!org) throw new Error('Not signed in. Sign in to claude.ai in this tab first.')

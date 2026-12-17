@@ -7,8 +7,8 @@ chrome.runtime.onMessage.addListener((m) => { if (m && m.kind === 'progress') st
 
 document.getElementById('go').addEventListener('click', async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-  if (!tab || !/^https:\/\/claude\.ai\//.test(tab.url || '')) {
-    st.textContent = 'Open claude.ai in this tab first.'
+  if (!tab || !/^https:\/\/(claude\.ai|chatgpt\.com|chat\.openai\.com)\//.test(tab.url || '')) {
+    st.textContent = 'Open claude.ai or chatgpt.com in this tab first.'
     return
   }
   const msg = { kind: 'run', chats: document.getElementById('chats').checked, projects: document.getElementById('projects').checked }
@@ -16,14 +16,14 @@ document.getElementById('go').addEventListener('click', async () => {
     await chrome.tabs.sendMessage(tab.id, msg)
     st.textContent = 'Started. You can leave this popup open.'
   } catch (e) {
-    st.textContent = 'Reload the claude.ai tab once, then try again.'
+    st.textContent = 'Reload the chat tab once, then try again.'
   }
 })
 
 // Opens the folder with the newest file this extension saved; the Downloads folder when there is none yet.
 document.getElementById('show').addEventListener('click', async () => {
   const items = await chrome.downloads.search({ orderBy: ['-startTime'], limit: 50 })
-  const mine = items.find((d) => /claude-(conversations|projects)-/.test(d.filename || ''))
+  const mine = items.find((d) => /(claude|chatgpt)-(conversations|projects)-/.test(d.filename || ''))
   if (mine) chrome.downloads.show(mine.id)
   else chrome.downloads.showDefaultFolder()
 })

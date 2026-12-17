@@ -52,15 +52,16 @@
   }
 
   /** Pages of a list: stops when a page brings nothing new, so an ignored offset cannot loop. */
-  async function listAll(fetchPage, pageSize) {
+  async function listAll(fetchPage, pageSize, key) {
     const seen = new Map()
     for (let offset = 0; offset < 100000; offset += pageSize) {
       const page = await fetchPage(offset, pageSize)
       if (!Array.isArray(page) || page.length === 0) break
       let fresh = 0
       for (const item of page) {
-        if (item && item.uuid && !seen.has(item.uuid)) {
-          seen.set(item.uuid, item)
+        const k = item && item[key || 'uuid']
+        if (k && !seen.has(k)) {
+          seen.set(k, item)
           fresh += 1
         }
       }
@@ -80,7 +81,21 @@
     return false
   }
 
-  const api = { isNewer, blockText, toExportConversation, toExportProject, pickOrg, listAll }
+  /** The parts of one ChatGPT conversation the 2%Ai importer reads, in the shape of ChatGPT's own export. */
+  function toChatgptExport(full) {
+    const f = full || {}
+    return {
+      id: f.conversation_id || f.id,
+      conversation_id: f.conversation_id || f.id,
+      title: f.title || '',
+      create_time: f.create_time == null ? null : f.create_time,
+      update_time: f.update_time == null ? null : f.update_time,
+      current_node: f.current_node || null,
+      mapping: f.mapping || {},
+    }
+  }
+
+  const api = { toChatgptExport, isNewer, blockText, toExportConversation, toExportProject, pickOrg, listAll }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.GrabberLib = api
 })(typeof self !== 'undefined' ? self : this)

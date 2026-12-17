@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "2%Ai Chat Grabber",
-  "version": "0.3.0",
-  "description": "Copies your own Claude and ChatGPT chats (and Claude projects), while you are signed in, into files the 2%Ai app can import.",
+  "version": "0.4.0",
+  "description": "Copies your own Claude and ChatGPT chats (and Claude projects) and adds them to 2%Ai. Never touches a chat already there.",
   "permissions": [
     "activeTab",
     "downloads"
@@ -23,9 +23,22 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://2pct.app/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "host_permissions": [
-    "https://raw.githubusercontent.com/*"
-  ]
+    "https://raw.githubusercontent.com/*",
+    "https://2pct.app/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }

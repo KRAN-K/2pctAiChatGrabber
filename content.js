@@ -44,6 +44,17 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10000)
   }
 
+  // Hands the chats to an open 2%Ai tab. The file is saved either way.
+  async function deliver(chats) {
+    say('Adding to 2%Ai…')
+    let r
+    try { r = await chrome.runtime.sendMessage({ kind: 'deliver', json: JSON.stringify(chats) }) } catch (e) { r = { ok: false, reason: 'error' } }
+    if (r && r.ok) return `Added ${r.added} new to 2%Ai, ${r.skipped} were already there${r.separate ? `, ${r.separate} continued in 2%Ai got a second copy` : ''}.`
+    if (r && r.reason === 'no-tab') return 'File saved. To add it to 2%Ai automatically, open 2pct.app in another tab and press the button again.'
+    if (r && r.reason === 'no-bridge') return 'File saved. Reload your 2pct.app tab once, then press the button again.'
+    return `File saved. 2%Ai did not take it${r && r.error ? ': ' + r.error : ''}. Import the file in Settings, Data, Import.`
+  }
+
   async function runChatgpt() {
     say('Signing in to ChatGPT…')
     const session = await getJson('/api/auth/session')
@@ -74,7 +85,8 @@
       await sleep(400)
     }
     save(`chatgpt-conversations-${new Date().toISOString().slice(0, 10)}.json`, out)
-    say(`Saved ${out.length} chats${failed ? `, ${failed} could not be read` : ''}. Check your Downloads folder.`)
+    const added = await deliver(out)
+    say(`Saved ${out.length} chats${failed ? `, ${failed} could not be read` : ''}. ${added}`)
   }
 
   async function run(opts) {
@@ -104,8 +116,9 @@
           await sleep(250)
         }
         save(`claude-conversations-${stamp}.json`, out)
-        say(`Saved ${out.length} chats${failed ? `, ${failed} could not be read` : ''}.`)
-        await sleep(800)
+        const added = await deliver(out)
+        say(`Saved ${out.length} chats${failed ? `, ${failed} could not be read` : ''}. ${added}`)
+        await sleep(1500)
       }
 
       if (opts.projects) {

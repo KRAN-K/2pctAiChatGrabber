@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "2%Ai Chat Grabber",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Copies your own Claude and ChatGPT chats (and Claude projects) and adds them to 2%Ai. Never touches a chat already there.",
   "permissions": [
     "activeTab",
-    "downloads"
+    "downloads",
+    "storage",
+    "unlimitedStorage"
   ],
   "action": {
     "default_popup": "popup.html",

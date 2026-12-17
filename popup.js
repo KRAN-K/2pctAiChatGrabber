@@ -20,6 +20,24 @@ document.getElementById('go').addEventListener('click', async () => {
   }
 })
 
+// Sends the newest grab of each site (kept in this browser) to the open 2%Ai tab. Add-only on the app side.
+document.getElementById('push').addEventListener('click', async () => {
+  const got = await chrome.storage.local.get(['last_claude', 'last_chatgpt'])
+  const sets = [['Claude', got.last_claude], ['ChatGPT', got.last_chatgpt]].filter(([, v]) => v && v.json)
+  if (!sets.length) { st.textContent = 'Nothing grabbed yet. Press the copy button on claude.ai or chatgpt.com first.'; return }
+  const lines = []
+  for (const [name, v] of sets) {
+    st.textContent = `Sending ${name}…`
+    let r
+    try { r = await chrome.runtime.sendMessage({ kind: 'deliver', json: v.json }) } catch (e) { r = { ok: false, reason: 'error' } }
+    if (r && r.ok) lines.push(`${name}: ${r.added} added, ${r.skipped} already there.`)
+    else if (r && r.reason === 'no-tab') { st.textContent = 'Open 2pct.app in another tab, then press this again.'; return }
+    else if (r && r.reason === 'no-bridge') { st.textContent = 'Reload your 2pct.app tab once, then press this again.'; return }
+    else lines.push(`${name}: 2%Ai did not take it${r && r.error ? ' (' + r.error + ')' : ''}.`)
+  }
+  st.textContent = lines.join(' ')
+})
+
 // Opens the folder with the newest file this extension saved; the Downloads folder when there is none yet.
 document.getElementById('show').addEventListener('click', async () => {
   const items = await chrome.downloads.search({ orderBy: ['-startTime'], limit: 50 })

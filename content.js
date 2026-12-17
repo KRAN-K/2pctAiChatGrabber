@@ -46,6 +46,8 @@
 
   // Hands the chats to an open 2%Ai tab. The file is saved either way.
   async function deliver(chats) {
+    const site = /chatgpt|openai/.test(location.hostname) ? 'chatgpt' : 'claude'
+    try { await chrome.storage.local.set({ ['last_' + site]: { json: JSON.stringify(chats), at: Date.now(), count: chats.length } }) } catch (e) { /* the file is saved anyway */ }
     say('Adding to 2%Ai…')
     let r
     try { r = await chrome.runtime.sendMessage({ kind: 'deliver', json: JSON.stringify(chats) }) } catch (e) { r = { ok: false, reason: 'error' } }
